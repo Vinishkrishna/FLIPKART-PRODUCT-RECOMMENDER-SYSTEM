@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flask-app
+  labels:
+    app: flask #no namespace is set here it will be running on the default namespace
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flask
+  template:
+    metadata:
+      labels:
+        app: flask
+    spec:
+      containers:
+      - name: flask-container
+        image: flask-app:latest
+        imagePullPolicy: IfNotPresent #it will try to pull the images from outer sources like your artifact registry or your Docker hub or any artifact repository.We are defining our image inside the same kubernatives cluster only.This tells to fetch the image from kubernatives cluster and then search for other outer sources,it's main priority should be current vm only.
+        ports:
+          - containerPort: 5000
+        envFrom:
+          - secretRef:
+              name: llmops-secrets #we can't push env variables in github,so we are pushing them in llmops-secrets
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: flask-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: flask # this name flask here means this service should work on this app
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 5000

@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment #using deployment api from kubernatives
+metadata:
+  name: prometheus
+  namespace: monitoring
+spec:
+  replicas: 1 #we are running only one part of our prometheus server
+  selector:
+    matchLabels:
+      app: prometheus
+  template:
+    metadata:
+      labels:
+        app: prometheus
+    spec:
+      containers:
+        - name: prometheus
+          image: prom/prometheus #running the prometheus docker image,and we are loading that particular prometheus docker image that is in kubernaties.kubernatives by default have the prometheus docker image,and installing our prometheus inside our kubernatives cluster.this prometheus image is being pulled from the docker hub and installing it in kubernatives cluster with replica 1,inside monitoring namespace.monitoring namespace will be crated while setting up the vm
+          args: #3 we are overriding the default arguments with your custom arguments here
+            - "--config.file=/etc/prometheus/prometheus.yml" #(this si being brought form prometheus-config)overriding default arguments to prometheus to use a custom configuration file(i.e prometheus-configmap.yaml),use custom config map file,promtheus.yml will come from #1 will create volume(like folder created analogy)
+          ports:
+            - containerPort: 9090 #running on 9090 port
+          volumeMounts: #it will get data from prometheus-config i.e prometheus-configmap.yaml ,#1,#volume is created here
+            - name: config-volume
+              mountPath: /etc/prometheus #it is mounting configmap inside etc/prometheus/prometheus.yaml,so that prometheus can read all args from there,if we don't mount we can't find args st that location
+      volumes: #2,data for the volume comes from here.then #3
+        - name: config-volume
+          configMap:
+            name: prometheus-config #in prometheus-configmap.yaml
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus-service
+  namespace: monitoring
+spec:
+  selector:
+    app: prometheus
+  ports:
+    - protocol: TCP
+      port: 9090 #for internal
+      targetPort: 9090 #it is the port when you explore the prometheus outside
+      nodePort: 32001 # when we expose the prometheus on this port,it will expose the prometheus on this port on any node,public IP
+  type: NodePort #setting something to node port should always have nort port here also

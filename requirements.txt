@@ -1,0 +1,13 @@
+langchain
+langchain-core
+langchain-astradb
+langchain-huggingface
+langchain-groq
+langchain-community
+datasets #to deal with datasets
+pypdf
+python-dotenv
+pandas
+flask
+prometheus_client
+
